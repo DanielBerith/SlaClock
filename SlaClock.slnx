@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SlaClock.Api/SlaClock.Api.csproj" />
+    <Project Path="src/SlaClock.Application/SlaClock.Application.csproj" />
+    <Project Path="src/SlaClock.Domain/SlaClock.Domain.csproj" />
+    <Project Path="src/SlaClock.Infrastructure/SlaClock.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SlaClock.IntegrationTests/SlaClock.IntegrationTests.csproj" />
+    <Project Path="tests/SlaClock.UnitTests/SlaClock.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,108 @@
+@baseUrl = http://localhost:5180
+
+### Business calendar
+GET {{baseUrl}}/api/calendar
+
+### Replace the calendar (working days, hours, time zone, holidays)
+PUT {{baseUrl}}/api/calendar
+Content-Type: application/json
+
+{
+  "name": "Default",
+  "timeZoneId": "UTC",
+  "opensAt": "09:00:00",
+  "closesAt": "17:00:00",
+  "workingDays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+  "holidays": [
+    { "date": "2026-12-25", "name": "Christmas Day" },
+    { "date": "2027-01-01", "name": "New Year's Day" }
+  ]
+}
+
+### Add a holiday
+POST {{baseUrl}}/api/calendar/holidays
+Content-Type: application/json
+
+{ "date": "2026-12-28", "name": "Company holiday" }
+
+### Remove a holiday
+DELETE {{baseUrl}}/api/calendar/holidays/2026-12-28
+
+### SLA policies
+GET {{baseUrl}}/api/sla-policies
+
+### Create a policy
+# @name createPolicy
+POST {{baseUrl}}/api/sla-policies
+Content-Type: application/json
+
+{
+  "name": "Enterprise",
+  "description": "Tightest targets",
+  "targets": [
+    { "priority": "Low", "firstResponseMinutes": 120, "resolutionMinutes": 960 },
+    { "priority": "Medium", "firstResponseMinutes": 60, "resolutionMinutes": 480 },
+    { "priority": "High", "firstResponseMinutes": 30, "resolutionMinutes": 240 },
+    { "priority": "Critical", "firstResponseMinutes": 15, "resolutionMinutes": 120 }
+  ]
+}
+
+### Create a customer on that policy
+# @name createCustomer
+POST {{baseUrl}}/api/customers
+Content-Type: application/json
+
+{ "name": "Tailspin Toys", "slaPolicyId": "{{createPolicy.response.body.$.id}}" }
+
+### Customers
+GET {{baseUrl}}/api/customers
+
+### Create a ticket
+# @name createTicket
+POST {{baseUrl}}/api/tickets
+Content-Type: application/json
+
+{
+  "customerId": "{{createCustomer.response.body.$.id}}",
+  "title": "Orders stuck in 'pending'",
+  "description": "Since this morning's deploy",
+  "priority": "High"
+}
+
+@ticketId = {{createTicket.response.body.$.id}}
+
+### Get a ticket (with history and allowed transitions)
+GET {{baseUrl}}/api/tickets/{{ticketId}}
+
+### Live SLA status
+GET {{baseUrl}}/api/tickets/{{ticketId}}/sla
+
+### Record the first response
+POST {{baseUrl}}/api/tickets/{{ticketId}}/first-response
+
+### Change status (pauses the resolution clock)
+PUT {{baseUrl}}/api/tickets/{{ticketId}}/status
+Content-Type: application/json
+
+{ "status": "WaitingOnCustomer" }
+
+### Change status back (pushes the resolution deadline out)
+PUT {{baseUrl}}/api/tickets/{{ticketId}}/status
+Content-Type: application/json
+
+{ "status": "InProgress" }
+
+### Change priority (deadlines recalculated from creation time)
+PUT {{baseUrl}}/api/tickets/{{ticketId}}/priority
+Content-Type: application/json
+
+{ "priority": "Critical" }
+
+### List with filters and paging
+GET {{baseUrl}}/api/tickets?status=New&priority=Critical&breached=false&page=1&pageSize=20
+
+### Breached tickets
+GET {{baseUrl}}/api/tickets?breached=true
+
+### Due within the next 60 business minutes
+GET {{baseUrl}}/api/tickets/due-soon?withinMinutes=60
