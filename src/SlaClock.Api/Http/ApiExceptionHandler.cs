@@ -14,6 +14,7 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problemDetails)
         var (status, title) = exception switch
         {
             ConcurrencyConflictException => (StatusCodes.Status409Conflict, "Concurrent update"),
+            DuplicateDataException => (StatusCodes.Status409Conflict, "Duplicate data"),
             BadHttpRequestException badRequest => (badRequest.StatusCode, "Bad request"),
             _ => (0, null),
         };

@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using SlaClock.Application.Abstractions.Events;
 using SlaClock.Application.Abstractions.Persistence;
@@ -115,6 +116,9 @@ internal sealed class TicketRepository(SlaClockDbContext db) : ITicketRepository
 
 internal sealed class UnitOfWork(SlaClockDbContext db, IDomainEventDispatcher dispatcher) : IUnitOfWork
 {
+    // SQLITE_CONSTRAINT_UNIQUE (extended result code).
+    private const int SqliteUniqueConstraint = 2067;
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         var aggregates = db.ChangeTracker.Entries<AggregateRoot>()
@@ -131,6 +135,20 @@ internal sealed class UnitOfWork(SlaClockDbContext db, IDomainEventDispatcher di
         {
             throw new ConcurrencyConflictException(
                 "The data was changed by another request. Reload it and try again.", ex);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint })
+        {
+            // Two requests changing the same ticket both append history entry N+1. EF inserts the entry
+            // before updating the ticket, so the clash surfaces here rather than as a version mismatch;
+            // it is still a concurrent update of the ticket.
+            if (ex.Entries.Any(e => e.Entity is TicketHistoryEntry))
+            {
+                throw new ConcurrencyConflictException(
+                    "The ticket was changed by another request. Reload it and try again.", ex);
+            }
+
+            throw new DuplicateDataException(
+                "A value that must be unique is already in use. Reload the data and try again.", ex);
         }
 
         // Published after commit, in process. A transactional outbox would make this durable.

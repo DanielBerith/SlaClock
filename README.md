@@ -34,6 +34,18 @@ dotnet ef migrations add <Name> --project src/SlaClock.Infrastructure --startup-
 | `tests/SlaClock.UnitTests` | Calculator and ticket clock tests (domain only, no database) | Domain |
 | `tests/SlaClock.IntegrationTests` | Real HTTP pipeline, real migrations, temp SQLite file, `FakeTimeProvider` | Api |
 
+## Tests
+
+- **Unit (domain only):** business-time scenarios (outside hours, weekends, holidays, closing
+  time, time zones and daylight saving, the largest allowed target) plus property checks over
+  thousands of start/duration pairs (deadline − start = target, two-step addition = one-step,
+  subtraction inverts addition); every status transition; pause/resume, priority change, breach
+  and at-risk rules; validation of policies, customers and calendars.
+- **Integration (real HTTP pipeline, real migrations, temp SQLite file, fake clock):** every
+  endpoint including error responses, filtering and paging, due-soon, monitor passes and the
+  events they publish, failing event handlers, optimistic concurrency, uniqueness races,
+  round-trip precision of stored instants, and the demo seed.
+
 ## API
 
 | Method | Route | Notes |
@@ -55,7 +67,9 @@ dotnet ef migrations add <Name> --project src/SlaClock.Infrastructure --startup-
 | GET | `/api/tickets/due-soon?withinMinutes=60` | Running clocks due within N business minutes |
 
 Errors are RFC 9457 problem details with a stable `code`: 400 validation, 404 not found,
-409 for business rule conflicts (invalid transition, already responded) and concurrent updates.
+409 for business rule conflicts (invalid transition, already responded), concurrent updates of
+the same ticket, and unique values that race past validation (two requests creating the same
+policy name at once).
 
 ## SLA rules
 

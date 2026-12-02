@@ -13,6 +13,13 @@ public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSi
 public sealed class ConcurrencyConflictException(string message, Exception? innerException = null)
     : Exception(message, innerException);
 
+/// <summary>
+/// A value that must be unique was saved twice, typically by two requests racing past the same
+/// application-level check (for example two policies created with the same name at the same moment).
+/// </summary>
+public sealed class DuplicateDataException(string message, Exception? innerException = null)
+    : Exception(message, innerException);
+
 public static class ApplicationErrors
 {
     public static Error SlaPolicyNotFound(Guid id) =>
